@@ -1,0 +1,19 @@
+# Your API keys. Copy .env.example to .env and fill it in; never commit it.
+.env
+keys.env
+
+# Your own design taste memory (design-options writes it). The template is tracked.
+modes/frontend/design-options/taste.md
+
+# skill-creator eval runs
+*-workspace/
+# A vendored MengTo skill whose real name ends in -workspace; without this line git silently drops it.
+!modes/media/mengto/3d/light-a-threejs-workspace/
+modes/engineering/*/evals/*/files/repo/
+
+# Built claude.ai uploads (python cloud-skills/build.py)
+cloud-skills/dist/
+
+node_modules/
+__pycache__/
+.DS_Store

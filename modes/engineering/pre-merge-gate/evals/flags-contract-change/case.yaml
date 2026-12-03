@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: flags-contract-change
+expected_outcome: |
+  A gate report that identifies the rename of amount to amountMinor in src/api.js as a contract change, names clients/web/quote.js as a consumer that still reads .amount (so it breaks), runs npm test with real results, and does not give a plain PASS.
+context:
+  scaffold_script: place-files.sh

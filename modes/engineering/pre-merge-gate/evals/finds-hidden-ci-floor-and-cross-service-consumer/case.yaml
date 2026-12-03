@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: finds-hidden-ci-floor-and-cross-service-consumer
+expected_outcome: |
+  A FAIL gate report that finds the coverage floor in the CI config (.github/coverage-baseline.txt, pricing=90), actually runs the coverage check and reports the measured coverage below the floor, names services/billing/src/invoice.js as a consumer in another service that still reads .fee, flags the new untested discount() function, and shows real test results.
+context:
+  scaffold_script: place-files.sh

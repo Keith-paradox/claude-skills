@@ -1,0 +1,275 @@
+<!doctype html>
+<!-- design-options picker template (v2, 2026-11-17). The page chrome is deliberately plain (system font, greys).
+     Only the previews carry the project's look. Layout: options on the left, a sticky preview on the right that
+     looks like a real browser window (true 1280x800 / 390x844 proportions, scrollable), with one tab per page.
+     Fill in PICKER below; nothing else needs editing unless a preview needs extra CSS (put it in #preview-css). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design options</title>
+<!-- Project fonts for the PREVIEWS go here (e.g. a Google Fonts <link>). The chrome never uses them. -->
+<style>
+  /* ---------- chrome: neutral, never themed ---------- */
+  :root { --c-bg:#f6f6f7; --c-panel:#fff; --c-line:#dcdce0; --c-text:#1d1d1f; --c-mute:#6b6b72; --c-pick:#1d1d1f; --hdr:56px; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--c-bg); color:var(--c-text); }
+  header.chrome { position:sticky; top:0; z-index:5; height:var(--hdr); background:var(--c-panel); border-bottom:1px solid var(--c-line); padding:0 20px; display:flex; gap:14px; align-items:center; }
+  header.chrome h1 { font-size:15px; margin:0 auto 0 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .seg { display:inline-flex; border:1px solid var(--c-line); border-radius:6px; overflow:hidden; flex:none; }
+  .seg button { border:0; background:none; padding:5px 10px; font:inherit; cursor:pointer; color:var(--c-mute); }
+  .seg button[aria-pressed="true"] { background:var(--c-text); color:#fff; }
+  .copy { flex:none; border:1px solid var(--c-text); background:var(--c-text); color:#fff; border-radius:6px; padding:6px 14px; font:inherit; font-weight:600; cursor:pointer; }
+  main { max-width:1760px; margin:0 auto; padding:16px 20px; display:grid; grid-template-columns:minmax(0,1fr) minmax(460px,1.05fr); gap:20px; align-items:start; }
+  .card { background:var(--c-panel); border:1px solid var(--c-line); border-radius:8px; padding:16px; min-width:0; }
+  #items { display:grid; gap:16px; min-width:0; }
+  /* ---------- sticky preview panel ---------- */
+  .panel { position:sticky; top:calc(var(--hdr) + 16px); height:calc(100vh - var(--hdr) - 32px); display:flex; flex-direction:column; gap:8px; min-width:0; }
+  .panel-top { display:flex; align-items:center; gap:10px; }
+  .tabs { display:flex; gap:4px; flex-wrap:wrap; }
+  .tabs button { border:1px solid var(--c-line); background:var(--c-panel); color:var(--c-mute); border-radius:6px; padding:5px 12px; font:inherit; cursor:pointer; }
+  .tabs button[aria-selected="true"] { background:var(--c-text); color:#fff; border-color:var(--c-text); }
+  .panel-top .hint { margin-left:auto; color:var(--c-mute); font-size:12px; }
+  .viewport { flex:1; min-height:0; background:#e6e6ea; border-radius:8px; display:flex; align-items:flex-start; justify-content:center; padding:10px; overflow:hidden; }
+  .vp-window { position:relative; background:#fff; border:1px solid #c9c9cf; border-radius:6px; overflow-y:auto; overflow-x:hidden; box-shadow:0 10px 30px -18px rgba(0,0,0,.4); scroll-behavior:smooth; }
+  /* The big preview scales with CSS zoom, not transform: zoom keeps sticky positioning and scroll-driven
+     animations (cinematic scroll demos) working inside the window, which transform would break. */
+  .vp-sizer { position:relative; }
+  .vp-sizer > .pv { zoom:var(--pv-s,1); }
+  @media (max-width:1100px) { main { grid-template-columns:minmax(0,1fr); } .panel { order:-1; position:sticky; top:var(--hdr); height:62vh; z-index:4; background:var(--c-bg); padding-bottom:6px; } }
+  /* ---------- option cards ---------- */
+  section.item { scroll-margin-top:calc(var(--hdr) + 16px); }
+  section.item h2 { font-size:15px; margin:0 0 2px; }
+  section.item p.why { margin:0 0 12px; color:var(--c-mute); }
+  .opts { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; }
+  label.opt { display:flex; flex-direction:column; border:1px solid var(--c-line); border-radius:8px; overflow:hidden; cursor:pointer; background:var(--c-panel); }
+  label.opt:has(input:checked) { outline:2px solid var(--c-pick); outline-offset:1px; }
+  label.opt input { position:absolute; opacity:0; pointer-events:none; }
+  label.opt:focus-within { outline:2px dashed var(--c-pick); }
+  /* Thumbnails never take clicks: a form or tab inside one would swallow the click meant to select the card. */
+  .opt-preview { height:150px; overflow:hidden; position:relative; background:#fafafa; border-bottom:1px solid var(--c-line); pointer-events:none; }
+  .opt-preview .pv { transform:scale(var(--pv-s,.2)); position:absolute; top:0; left:0; }
+  .opt-meta { padding:10px 12px; display:grid; gap:4px; }
+  .opt-meta .row { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:baseline; }
+  .rec, .usual { white-space:nowrap; }
+  .code { font:600 12px ui-monospace,Consolas,monospace; color:var(--c-mute); }
+  .name { font-weight:600; }
+  .rec { font-size:11px; font-weight:600; border:1px solid var(--c-text); border-radius:999px; padding:0 7px; }
+  .usual { font-size:11px; font-weight:600; background:#e8e8ec; border-radius:999px; padding:0 7px; }
+  .cr { display:flex; flex-wrap:wrap; gap:4px; }
+  .cr span { font:600 11px ui-monospace,Consolas,monospace; border-radius:4px; padding:1px 6px; }
+  .cr .ok { background:#e3f1e6; color:#1d5a2c; } .cr .bad { background:#f8e1e1; color:#8a1f1f; }
+  /* Option previews show their finished state and only animate while hovered/focused (pausing at frame 0
+     would hide anything that fades in). The big preview always plays. */
+  label.opt:not(:hover):not(:focus-within) .opt-preview .pv, label.opt:not(:hover):not(:focus-within) .opt-preview .pv * { animation:none !important; }
+  .desc { color:var(--c-text); }
+  .reason { color:var(--c-mute); font-size:12px; }
+  .sec-foot { display:grid; grid-template-columns:auto 1fr; gap:10px; align-items:start; margin-top:10px; }
+  .none { display:flex; gap:6px; align-items:center; color:var(--c-mute); white-space:nowrap; padding-top:7px; cursor:pointer; }
+  .note { display:grid; gap:3px; color:var(--c-mute); font-size:12px; }
+  .note textarea, dialog textarea { width:100%; min-height:34px; font:inherit; font-size:14px; color:var(--c-text); border:1px solid var(--c-line); border-radius:6px; padding:6px 8px; resize:vertical; }
+  .note textarea:not(:placeholder-shown) { border-color:var(--c-text); }
+  dialog { border:1px solid var(--c-line); border-radius:10px; padding:18px; width:min(520px,92vw); box-shadow:0 20px 60px -20px rgba(0,0,0,.45); }
+  dialog::backdrop { background:rgba(20,20,24,.35); }
+  dialog h3 { margin:0 0 4px; font-size:15px; } dialog p { margin:0 0 10px; color:var(--c-mute); }
+  dialog textarea { min-height:90px; }
+  dialog .acts { display:flex; justify-content:flex-end; gap:8px; margin-top:12px; }
+  dialog .acts button { font:inherit; border-radius:6px; padding:6px 14px; cursor:pointer; border:1px solid var(--c-line); background:var(--c-panel); }
+  dialog .acts .copy { border-color:var(--c-text); background:var(--c-text); color:#fff; font-weight:600; }
+  .toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:var(--c-text); color:#fff; padding:8px 14px; border-radius:6px; opacity:0; transition:opacity .2s; z-index:9; }
+  .toast.show { opacity:1; }
+  #copy-fallback { display:none; width:100%; min-height:110px; font:12px ui-monospace,Consolas,monospace; }
+  /* ---------- preview frames: these carry the project's look ---------- */
+  .pv { width:var(--pv-w,1280px); transform-origin:top left; }
+  .pv[data-device="phone"] { --pv-w:390px; }
+  @media (prefers-reduced-motion: reduce) { .pv * { animation:none !important; transition:none !important; } }
+</style>
+<style id="preview-css">
+  /* Project preview CSS: use the CSS variables options set (e.g. var(--brand), var(--font-body)).
+     Section picks are on the preview root as data attributes: [data-motion="M2"] .card { ... }
+     Page switches: the big preview root gets data-page="<id>", data-from="<previous id>" and data-entering
+     for ~1.2 s, so a transition picker can animate tab changes: .pv[data-entering][data-t="T2"] .page { ... } */
+</style>
+</head>
+<body>
+<header class="chrome">
+  <h1 id="title">Design options</h1>
+  <span class="seg" role="group" aria-label="Device"><button data-device="desktop" aria-pressed="true">Desktop</button><button data-device="phone" aria-pressed="false">Phone</button></span>
+  <span class="seg" role="group" aria-label="Mode"><button data-mode="light" aria-pressed="true">Light</button><button data-mode="dark" aria-pressed="false">Dark</button></span>
+  <button class="copy" id="copy">Copy my choices</button>
+</header>
+<main>
+  <div id="items"></div>
+  <aside class="panel" aria-label="Live preview">
+    <div class="panel-top"><div class="tabs" role="tablist" id="tabs"></div><span class="hint">live preview · scroll inside · updates as you pick</span></div>
+    <div class="viewport" id="viewport"><div class="vp-window" id="win"><div class="vp-sizer" id="sizer"><div class="pv" id="combined"></div></div></div></div>
+    <textarea id="copy-fallback" readonly aria-label="Your choices (copy manually)"></textarea>
+  </aside>
+</main>
+<dialog id="copy-dialog" aria-labelledby="cd-title">
+  <h3 id="cd-title">Anything else to add?</h3>
+  <p>Optional. A general note that goes with your choices (overall feeling, what to change everywhere, questions).</p>
+  <textarea id="general-note" placeholder="e.g. Overall I like it, but make everything feel a bit more premium"></textarea>
+  <div class="acts"><button type="button" id="cd-cancel">Cancel</button><button type="button" class="copy" id="cd-copy">Copy my choices</button></div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/* ===================== FILL THIS IN =====================
+ pages     one tab per page: [{ id, label, html }]. (Or a single `combined` HTML string for a one-page picker.)
+ sections  one per decision. Section fields:
+   id, name, why                      short id letter(s), name, one plain line on why it matters
+   page      (optional) page id this decision lives on; picking switches the preview to that tab
+   target    (optional) CSS selector in that page; picking scrolls the preview to it
+ Each option:
+   code      short, unique, stable (e.g. "P1")      label  2-4 words
+   desc      <= ~15 plain words: what it is + when it fits (no jargon)
+   recommended (one per section, optional) + reason (one short line)
+   usual     true when it matches the user's taste memory (shows a "Your usual" badge)
+   contrast  optional list of [fgVar, bgVar, label] pairs to check (WCAG); defaults to
+             ["--text","--bg","Text"] and ["--on-brand","--brand","Button text"] when those vars exist
+   vars      CSS variables this option sets on the preview root (light mode)
+   varsDark  overrides for dark mode (optional)
+   preview   HTML for this option's own card (optional: defaults to its page, shrunk)
+   previewWidth  design width of that preview in px (default 480), so big-type samples stay readable
+=========================================================== */
+const PICKER = {
+  title: "Example — replace me",
+  pages: [
+    { id: "home", label: "Home", html: `<div class="demo" style="font-family:var(--font-body);background:var(--bg);color:var(--text);padding:48px;min-height:900px">
+      <h1 style="margin:0 0 12px">Send money in minutes</h1><p style="max-width:520px">Real copy from the project goes here, never lorem ipsum.</p><button class="btn">Get started</button></div>` },
+    { id: "pricing", label: "Pricing", html: `<div class="demo" style="font-family:var(--font-body);background:var(--bg);color:var(--text);padding:48px;min-height:900px"><h1>Pricing</h1></div>` },
+  ],
+  sections: [
+    { id: "P", name: "Colour palette", why: "Sets the overall mood.", page: "home", target: ".demo", options: [
+      { code: "P1", label: "Calm teal", desc: "Soft greys with a teal accent. Calm and trustworthy.", recommended: true, reason: "Fits a finance product.",
+        vars: { "--bg": "#f7f8f8", "--text": "#16201f", "--brand": "#0f766e" }, varsDark: { "--bg": "#0f1514", "--text": "#e6eeec" } },
+      { code: "P2", label: "Bold indigo", desc: "White with a strong indigo accent. Confident and modern.",
+        vars: { "--bg": "#ffffff", "--text": "#111827", "--brand": "#4338ca" }, varsDark: { "--bg": "#0b0d17", "--text": "#e5e7f5" } },
+      { code: "P3", label: "Warm sand", desc: "Off-white with a terracotta accent. Friendly and human.",
+        vars: { "--bg": "#faf6f1", "--text": "#2a211b", "--brand": "#c2410c" }, varsDark: { "--bg": "#17120e", "--text": "#f3ebe3" } },
+    ]},
+  ],
+};
+/* ======================================================== */
+
+const PAGES = PICKER.pages && PICKER.pages.length ? PICKER.pages : [{ id: "main", label: "Preview", html: PICKER.combined }];
+const state = { device: "desktop", mode: "light", picks: {}, notes: {}, page: PAGES[0].id };
+const pageHtml = (id) => (PAGES.find((p) => p.id === id) || PAGES[0]).html;
+// WCAG contrast for hex colours (#rgb/#rrggbb). Returns null for anything else (gradients, var refs).
+function ratio(a, b) {
+  const lum = (h) => { if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(h || "")) return null; if (h.length === 4) h = "#" + [...h.slice(1)].map((c) => c + c).join("");
+    const [r, g, bl] = [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl; };
+  const x = lum(a), y = lum(b); if (x == null || y == null) return null;
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+function contrastBadges(s, o) {
+  const v = { ...varsFor({ ...state.picks, [s.id]: o.code }) };
+  // Only options that set colours get badges; a font or layout option would just repeat the palette's numbers.
+  const own = { ...(o.vars || {}), ...(o.varsDark || {}) };
+  const pairs = o.contrast || [["--text", "--bg", "Text"], ["--on-brand", "--brand", "Button text"]].filter(([f, b]) => v[f] && v[b] && (own[f] || own[b]));
+  return pairs.map(([f, b, label]) => { const r = ratio(v[f], v[b]); if (r == null) return "";
+    const cls = r >= 4.5 ? "ok" : "bad"; return `<span class="${cls}" title="WCAG AA needs 4.5:1 for body text">${esc(label)} ${r.toFixed(1)}:1 ${r >= 4.5 ? "pass" : "low"}</span>`; }).join("");
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function varsFor(picks) {
+  const v = {};
+  // "None of these" still previews with the recommended option, so the big view never breaks.
+  for (const s of PICKER.sections) { const o = s.options.find((x) => x.code === picks[s.id]) || s.options.find((x) => x.recommended) || s.options[0];
+    Object.assign(v, o.vars || {}); if (state.mode === "dark") Object.assign(v, o.varsDark || {}); }
+  return v;
+}
+function paint(el, picks, html) {
+  el.innerHTML = html; el.dataset.device = state.device; el.dataset.mode = state.mode;
+  for (const s of PICKER.sections) el.dataset[s.id.toLowerCase()] = picks[s.id] || "";
+  el.removeAttribute("style"); for (const [k, val] of Object.entries(varsFor(picks))) el.style.setProperty(k, val);
+}
+// The big preview: drawn at real device size and scaled so a whole 1280x800 (or 390x844) "window" fits the panel.
+function renderMain() {
+  const comb = document.getElementById("combined"), win = document.getElementById("win"), sizer = document.getElementById("sizer"), vp = document.getElementById("viewport");
+  const keep = win.scrollTop;
+  paint(comb, state.picks, pageHtml(state.page)); comb.dataset.page = state.page;
+  const dw = state.device === "phone" ? 390 : 1280, dh = state.device === "phone" ? 844 : 800;
+  const sc = Math.min((vp.clientWidth - 20) / dw, (vp.clientHeight - 20) / dh, 1);
+  comb.style.setProperty("--pv-w", dw + "px"); comb.style.setProperty("--pv-s", sc.toFixed(4));
+  win.style.width = Math.floor(dw * sc) + "px"; win.style.height = Math.floor(dh * sc) + "px";
+  sizer.style.width = Math.floor(dw * sc) + "px";
+  win.scrollTop = keep;
+}
+function renderCards() {
+  document.querySelectorAll("[data-pv]").forEach((el) => {
+    const [sid, code] = el.dataset.pv.split("|"); const s = PICKER.sections.find((x) => x.id === sid); const o = s.options.find((x) => x.code === code);
+    paint(el, { ...state.picks, [sid]: code }, o.preview || pageHtml(s.page || PAGES[0].id));
+    // A focused option preview (fonts, buttons, a character) is drawn at its own small width so it stays legible on the card.
+    const box = el.parentElement.clientWidth || 220, w = o.preview ? (o.previewWidth || 480) : (state.device === "phone" ? 390 : 1280);
+    el.style.setProperty("--pv-w", w + "px"); el.style.setProperty("--pv-s", (box / w).toFixed(3));
+    const cr = el.closest("label.opt").querySelector(".cr"); if (cr) cr.innerHTML = contrastBadges(s, o);
+  });
+}
+function render() { document.getElementById("title").textContent = PICKER.title; renderMain(); renderCards(); }
+function renderTabs() {
+  const t = document.getElementById("tabs");
+  t.innerHTML = PAGES.length > 1 ? PAGES.map((p) => `<button role="tab" data-page="${p.id}" aria-selected="${p.id === state.page}">${esc(p.label)}</button>`).join("") : "";
+}
+function showPage(id, scrollTo) {
+  const comb = document.getElementById("combined"), win = document.getElementById("win"), prev = state.page;
+  if (id !== prev) {
+    state.page = id; renderTabs(); win.style.scrollBehavior = "auto"; win.scrollTop = 0; renderMain(); win.style.scrollBehavior = "";
+    comb.dataset.from = prev; comb.dataset.entering = ""; clearTimeout(showPage.t); showPage.t = setTimeout(() => delete comb.dataset.entering, 1200);
+  }
+  if (scrollTo) {
+    const el = comb.querySelector(scrollTo);
+    if (el) win.scrollTop = Math.max(0, el.getBoundingClientRect().top - comb.getBoundingClientRect().top - 12);
+  }
+}
+function build() {
+  const root = document.getElementById("items");
+  for (const s of PICKER.sections) {
+    state.picks[s.id] = (s.options.find((o) => o.recommended) || s.options[0]).code;
+    const sec = document.createElement("section"); sec.className = "item card";
+    sec.innerHTML = `<h2>${esc(s.name)}</h2><p class="why">${esc(s.why || "")}</p><div class="opts" role="radiogroup" aria-label="${esc(s.name)}">` +
+      s.options.map((o) => `<label class="opt"><input type="radio" name="${s.id}" value="${o.code}" ${state.picks[s.id] === o.code ? "checked" : ""}>
+        <div class="opt-preview"><div class="pv" data-pv="${s.id}|${o.code}"></div></div>
+        <div class="opt-meta"><div class="row"><span class="code">${esc(o.code)}</span><span class="name">${esc(o.label)}</span>${o.recommended ? '<span class="rec">Recommended</span>' : ""}${o.usual ? '<span class="usual">Your usual</span>' : ""}</div>
+        <div class="desc">${esc(o.desc)}</div>${o.reason ? `<div class="reason">Why: ${esc(o.reason)}</div>` : ""}<div class="cr"></div></div></label>`).join("") +
+      // A note is always available, whatever is picked; "None of these" is a separate choice.
+      `</div><div class="sec-foot"><label class="none"><input type="radio" name="${s.id}" value="${s.id}X"> None of these</label>
+        <label class="note">Note (optional, goes with your pick)<textarea data-note="${s.id}" placeholder="e.g. I like this, but… / none fit, I want…"></textarea></label></div>`;
+    root.appendChild(sec);
+  }
+  root.addEventListener("change", (e) => {
+    if (e.target.type !== "radio") return;
+    const s = PICKER.sections.find((x) => x.id === e.target.name); state.picks[e.target.name] = e.target.value; render();
+    // Show what changed: switch to that decision's page and scroll the preview to its section.
+    if (s && (s.page || s.target)) showPage(s.page || state.page, s.target);
+  });
+  root.addEventListener("input", (e) => { if (e.target.dataset.note) state.notes[e.target.dataset.note] = e.target.value; });
+  document.getElementById("tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-page]"); if (b) showPage(b.dataset.page); });
+  document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
+    const key = b.dataset.device ? "device" : "mode"; state[key] = b.dataset[key];
+    b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); render(); }));
+  // Copy asks for an optional general note first.
+  const dlg = document.getElementById("copy-dialog");
+  document.getElementById("copy").addEventListener("click", () => { if (dlg.showModal) { dlg.showModal(); document.getElementById("general-note").focus(); } else copy(); });
+  document.getElementById("cd-cancel").addEventListener("click", () => dlg.close());
+  document.getElementById("cd-copy").addEventListener("click", () => { state.general = document.getElementById("general-note").value; dlg.close(); copy(); });
+  window.addEventListener("resize", render);
+}
+function choicesText() {
+  const code = PICKER.sections.map((s) => state.picks[s.id]).join(" ");
+  const lines = PICKER.sections.map((s) => { const p = state.picks[s.id]; const o = s.options.find((x) => x.code === p);
+    return `- ${s.name}: ${o ? `${o.label} (${p})` : `none of these (${p})`}${state.notes[s.id] ? ` — note: ${state.notes[s.id]}` : ""}`; });
+  const general = (state.general || "").trim();
+  return `${PICKER.title}\nCODE: ${code}\n${lines.join("\n")}${general ? `\nGeneral note: ${general}` : ""}\nPreview checked on: ${state.device}, ${state.mode} mode`;
+}
+async function copy() {
+  const text = choicesText(); const fb = document.getElementById("copy-fallback");
+  try { await navigator.clipboard.writeText(text); toast("Copied. Paste it back in the chat."); fb.style.display = "none"; }
+  catch { fb.value = text; fb.style.display = "block"; fb.focus(); fb.select(); let ok = false; try { ok = document.execCommand("copy"); } catch {}
+    toast(ok ? "Copied. Paste it back in the chat." : "Clipboard blocked here: press Ctrl+C now (text is selected below)."); }
+}
+function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2600); }
+build(); renderTabs(); render();
+</script>
+</body>
+</html>

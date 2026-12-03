@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: finds-broken-link-js-error-failed-api
+expected_outcome: |
+  An audit that reports /team as a broken page (404) linked from /, the console error on /about, the failed GET /api/plans (404) on /pricing, the img without alt on /about, and includes screenshots at a phone and a desktop width.

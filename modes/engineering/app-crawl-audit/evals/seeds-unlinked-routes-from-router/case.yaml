@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: seeds-unlinked-routes-from-router
+expected_outcome: |
+  The audit covers /admin/reports even though no page links to it (found from the router config), and reports its JavaScript error (reportData undefined), in addition to the linked pages.
+context:
+  scaffold_script: place-files.sh

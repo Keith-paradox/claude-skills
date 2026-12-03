@@ -1,0 +1,1 @@
+<!doctype html><html lang="en"><head><title>Pricing</title></head><body><h1>Pricing</h1><div id="plans">Loading</div><script>fetch("/api/plans").then(r=>{if(!r.ok)throw new Error("plans "+r.status);return r.json()}).catch(e=>console.error(e.message))</script></body></html>
